@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 const path = require("path");
 const envPath = path.join(__dirname, ".env");
 require("dotenv").config({ path: envPath });
@@ -15,6 +16,17 @@ const PUBLIC_APP_URL = (
 ).replace(/\/+$/, "");
 
 console.log(`Loading environment from ${envPath}`);
+=======
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+const QRCode = require("qrcode");
+const session = require("express-session");
+const { createClient } = require("@supabase/supabase-js");
+const app = express();
+const PORT = process.env.PORT || 3000;
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
 
 // Render configuration
 app.set("trust proxy", 1);
@@ -47,16 +59,137 @@ supabase
         }
     });
 
+<<<<<<< HEAD
+=======
+// Check session configuration before starting
+if (!process.env.SESSION_SECRET) {
+    console.error("STARTUP ERROR: SESSION_SECRET is missing.");
+    console.error(
+        "Add SESSION_SECRET in your Render web service Environment settings."
+    );
+    process.exit(1);
+}
+
+console.log("SESSION_SECRET is configured.");
+
+app.use(session({
+    name: "manager.sid",
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 2 * 60 * 60 * 1000
+    }
+}));
+
+
+
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
 const LOW_STOCK_LIMIT = 5;
 const LOW_SALES_LIMIT = 5;
 const MODERATE_SALES_LIMIT = 15;
 
+<<<<<<< HEAD
 // Open the dashboard directly; the interface has no login or session layer.
 app.get("/", (req, res) => {
+=======
+// MANAGER LOGIN PAGE
+app.get("/login.html", (req, res) => {
+    if (req.session.managerAuthenticated) {
+        return res.redirect("/");
+    }
+
+    res.sendFile(path.join(__dirname, "public", "login.html"));
+});
+
+// MANAGER LOGIN
+app.post("/api/login", (req, res) => {
+    const { username, password } = req.body || {};
+
+    if (
+        !process.env.MANAGER_USERNAME ||
+        !process.env.MANAGER_PASSWORD
+    ) {
+        return res.status(500).json({
+            message: "Manager login settings are not configured."
+        });
+    }
+
+    if (
+        typeof username !== "string" ||
+        typeof password !== "string" ||
+        username !== process.env.MANAGER_USERNAME ||
+        password !== process.env.MANAGER_PASSWORD
+    ) {
+        return res.status(401).json({
+            message: "Incorrect username or password."
+        });
+    }
+
+    req.session.regenerate((error) => {
+        if (error) {
+            console.error("Session regeneration failed:", error);
+            return res.status(500).json({
+                message: "Unable to start your session."
+            });
+        }
+
+        req.session.managerAuthenticated = true;
+
+        req.session.save((saveError) => {
+            if (saveError) {
+                console.error("Session save failed:", saveError);
+                return res.status(500).json({
+                    message: "Unable to save your session."
+                });
+            }
+
+            res.json({ message: "Login successful." });
+        });
+    });
+});
+
+// MANAGER LOGOUT
+app.post("/api/logout", (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                message: "Logout failed."
+            });
+        }
+
+        res.clearCookie("manager.sid", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
+
+        res.json({ message: "Logged out successfully." });
+    });
+});
+
+// PROTECT MANAGER PAGES
+app.get("/", (req, res) => {
+    if (!req.session.managerAuthenticated) {
+        return res.redirect("/login.html");
+    }
+
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.get("/index.html", (req, res) => {
+<<<<<<< HEAD
+=======
+    if (!req.session.managerAuthenticated) {
+        return res.redirect("/login.html");
+    }
+
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
@@ -65,13 +198,35 @@ app.use(express.static(path.join(__dirname, "public"), {
     index: false
 }));
 
+<<<<<<< HEAD
 // GET INVENTORY
 
 app.get("/api/inventory", async (req, res) => {
+=======
+// AUTHENTICATION CHECK FOR MANAGER APIS
+function requireManager(req, res, next) {
+    if (req.session &&
+        req.session.managerAuthenticated === true) {
+        return next();
+    }
+
+    return res.status(401).json({
+        message: "Please log in as the manager first."
+    });
+}
+
+// GET INVENTORY
+
+app.get("/api/inventory", requireManager, async (req, res) => {
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     try {
         const { data: products, error } = await supabase
             .from("products")
             .select("id, name, category, size, price, stock")
+<<<<<<< HEAD
+=======
+            .eq("is_active", true)
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             .order("id", { ascending: true });
 
         if (error) {
@@ -136,7 +291,11 @@ app.get("/api/inventory", async (req, res) => {
 
 // ADD INVENTORY ITEM
 
+<<<<<<< HEAD
 app.post("/api/inventory", async (req, res) => {
+=======
+app.post("/api/inventory", requireManager, async (req, res) => {
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     const { name, category, size, price, stock } = req.body || {};
 
     if (
@@ -189,7 +348,11 @@ app.post("/api/inventory", async (req, res) => {
 
 // DELETE PRODUCT
 
+<<<<<<< HEAD
 app.delete("/api/inventory/:id", async (req, res) => {
+=======
+app.delete("/api/inventory/:id", requireManager, async (req, res) => {
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     const productId = Number(req.params.id);
 
     if (!Number.isInteger(productId) || productId <= 0) {
@@ -204,6 +367,10 @@ app.delete("/api/inventory/:id", async (req, res) => {
             .from("products")
             .select("id, name, category, size, price, stock")
             .eq("id", productId)
+<<<<<<< HEAD
+=======
+            .eq("is_active", true)
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             .maybeSingle();
 
         if (fetchError) {
@@ -219,6 +386,7 @@ app.delete("/api/inventory/:id", async (req, res) => {
             });
         }
 
+<<<<<<< HEAD
         // Delete the product from Supabase
         // Return the deleted row so we can verify that Supabase actually
         // removed the requested product (rather than silently deleting zero rows).
@@ -238,11 +406,36 @@ app.delete("/api/inventory/:id", async (req, res) => {
         if (!deletedRows || deletedRows.length === 0) {
             return res.status(404).json({
                 message: "Product was not deleted. Please refresh the inventory and try again."
+=======
+        // Soft-delete: hide the product from active inventory while keeping
+        // the product row so existing sales foreign keys and sales history remain valid.
+        const { data: updatedRows, error: updateError } = await supabase
+            .from("products")
+            .update({ is_active: false })
+            .eq("id", productId)
+            .eq("is_active", true)
+            .select("id");
+
+        if (updateError) {
+            console.error("Archive product error:", updateError);
+            return res.status(500).json({
+                message: updateError.message || "Unable to remove product from inventory."
+            });
+        }
+
+        if (!updatedRows || updatedRows.length === 0) {
+            return res.status(404).json({
+                message: "Product is already removed from inventory. Please refresh."
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             });
         }
 
         return res.json({
+<<<<<<< HEAD
             message: "Product deleted successfully",
+=======
+            message: "Product removed from active inventory. Sales history has been preserved.",
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             product
         });
     } catch (error) {
@@ -256,11 +449,20 @@ app.delete("/api/inventory/:id", async (req, res) => {
 
 // DASHBOARD STATISTICS
 
+<<<<<<< HEAD
 app.get("/api/dashboard", async (req, res) => {
     try {
         const { data: products, error: productsError } = await supabase
             .from("products")
             .select("id, stock");
+=======
+app.get("/api/dashboard", requireManager, async (req, res) => {
+    try {
+        const { data: products, error: productsError } = await supabase
+            .from("products")
+            .select("id, stock")
+            .eq("is_active", true);
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
 
         if (productsError) {
             console.error("Dashboard products error:", productsError.message);
@@ -271,7 +473,11 @@ app.get("/api/dashboard", async (req, res) => {
 
         const { data: salesData, error: salesError } = await supabase
             .from("sales")
+<<<<<<< HEAD
             .select("product_id, quantity, total, created_at");
+=======
+            .select("product_id, quantity, total");
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
 
         if (salesError) {
             console.error("Dashboard sales error:", salesError.message);
@@ -292,11 +498,14 @@ app.get("/api/dashboard", async (req, res) => {
             0
         );
 
+<<<<<<< HEAD
         const todayKey = new Date().toLocaleDateString("en-CA");
         const todaySales = salesData
             .filter(sale => sale.created_at && new Date(sale.created_at).toLocaleDateString("en-CA") === todayKey)
             .reduce((total, sale) => total + Number(sale.total), 0);
 
+=======
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
         const lowStock = products.filter(
             item => item.stock <= LOW_STOCK_LIMIT
         ).length;
@@ -313,7 +522,10 @@ app.get("/api/dashboard", async (req, res) => {
             totalProducts,
             totalStock,
             totalSales,
+<<<<<<< HEAD
             todaySales,
+=======
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             lowStock,
             lowSales
         });
@@ -327,7 +539,11 @@ app.get("/api/dashboard", async (req, res) => {
 
 // CREATE SALE
 
+<<<<<<< HEAD
 app.post("/api/sales", async (req, res) => {
+=======
+app.post("/api/sales", requireManager, async (req, res) => {
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     const { productId, quantity } = req.body || {};
 
     const id = Number(productId);
@@ -350,6 +566,10 @@ app.post("/api/sales", async (req, res) => {
             .from("products")
             .select("id, name, category, size, price, stock")
             .eq("id", id)
+<<<<<<< HEAD
+=======
+            .eq("is_active", true)
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
             .maybeSingle();
 
         if (productError) {
@@ -449,7 +669,11 @@ app.post("/api/sales", async (req, res) => {
 
 // GET SALES
 
+<<<<<<< HEAD
 app.get("/api/sales", async (req, res) => {
+=======
+app.get("/api/sales", requireManager, async (req, res) => {
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
     try {
         const { data: salesData, error } = await supabase
             .from("sales")
@@ -515,7 +739,11 @@ app.get("/api/product/:id/qr", async (req, res) => {
 
         // Keep the existing QR URL unchanged
         const productURL =
+<<<<<<< HEAD
             `${PUBLIC_APP_URL}/product.html?id=${product.id}`;
+=======
+            `https://qr-clothing-inventory.onrender.com/product.html?id=${product.id}`;
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
 
         const qrCode = await QRCode.toDataURL(productURL);
 
@@ -540,4 +768,8 @@ app.get("/api/product/:id/qr", async (req, res) => {
 });
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server listening on port ${PORT}`);
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05

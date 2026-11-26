@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # THREADLY clothing inventory
 
 QR-based clothing inventory and sales tracker. The dashboard opens directly; Express serves the frontend and handles inventory, QR codes, and sales using the existing Supabase tables.
@@ -57,3 +58,7 @@ The latest update adds three separate pages to the left navigation. They reuse t
 8. **Discount Simulator** – lets the manager select a product and preview a discounted selling price and customer savings. It is a what-if calculator and does not change product prices or database records.
 
 All three pages appear individually in the left sidebar. No new Supabase tables, columns, SQL scripts, or dependencies are required.
+=======
+# qr-clothing-inventory
+QR-Based Clothing Inventory and Sales Tracking System
+>>>>>>> 25eb1502161189f55f81155d5431ea081516ce05
